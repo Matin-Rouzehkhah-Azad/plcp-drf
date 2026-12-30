@@ -63,7 +63,7 @@ def mac(*parts) -> str:
 # display order and labels, shared by the tables and the figures
 METHODS = [
     ("plcp-energy-recalibrated",        "Localized energy, recalibrated"),
-    ("plcp-energy-recalibrated-theory", "Localized energy, honest forest"),
+    ("plcp-energy-recalibrated-theory", "Localized energy, double-sample forest"),
     ("plcp-energy-naive",               "Localized energy, not recalibrated"),
     ("plcp-energy-adaptive",            "Localized energy, tuned"),
     ("plcp-ball-recalibrated",          "Localized ball, recalibrated"),

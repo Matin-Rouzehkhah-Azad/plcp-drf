@@ -89,7 +89,7 @@ def panel_g4(ax, runs):
 
 def panel_ess(ax, ess_cells):
     ns = sorted(ess_cells)
-    modes = [("theory", "#0072B2", "o-", "honest forest"),
+    modes = [("theory", "#0072B2", "o-", "double-sample forest"),
              ("practice", "#D55E00", "s--", "default forest")]
     for mode, color, fmt, label in modes:
         mean, lo, hi = [], [], []

@@ -33,7 +33,7 @@ class PLCPMethod:
 
     def __init__(self, score="energy", variant="recalibrated",
                  n_estimators=200, seed=0, forest="practice"):
-        """forest='theory' uses the honest subsampled TheoryForest
+        """forest='theory' uses the double-sample TheoryForest
         (s_n = n^0.7, kappa = 5) at the same tree count; the
         method name then carries the suffix '-theory'."""
         self.name = f"plcp-{score}-{variant}" + ("-theory" if forest == "theory" else "")

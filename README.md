@@ -63,7 +63,7 @@ inside = model.covers(X[1400:], Y[1400:], alpha=0.1)   # one boolean per row
 
 | Script (`python tests/<name>.py`) | Checks |
 |---|---|
-| `test_localizer` | forest weights are nonnegative and sum to one; honest trees; concentration as n grows |
+| `test_localizer` | forest weights are nonnegative and sum to one; double-sample trees; concentration as n grows |
 | `test_scores` | scores against direct computations; Monte Carlo volume of a known set |
 | `test_generators` | the oracle region of every generator has the nominal conditional coverage |
 | `test_calibration` | the calibration rule against a brute-force computation on the pooled set |

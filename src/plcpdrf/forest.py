@@ -8,11 +8,11 @@ Two modes, as in the paper's method section:
   concentration of the localizer is measured by the diagnostics in
   `localizer.py`.
 
-- TheoryForest: honest, alpha-regular, subsampled forest, the construction
+- TheoryForest: alpha-regular double-sample forest, the construction
   the paper's Lemma 1 and Theorem 1 address (DRF conditions (P1)-(P5)).
   Native Python implementation on sklearn trees with CART splits on
   (possibly multivariate) responses. It implements the
-  forest-construction assumptions (honesty, subsampling,
+  forest-construction assumptions (sample splitting, subsampling,
   leaf-size bracket, feature subsampling); it uses sklearn's multi-output
   CART criterion rather than DRF's MMD splitting criterion. The paper's
   theory does not depend on the splitting criterion beyond the forest
@@ -102,12 +102,12 @@ class PracticeForest:
 
 
 class TheoryForest:
-    """Honest, alpha-regular, subsampled forest (theory mode).
+    """Alpha-regular double-sample forest (theory mode).
 
     Construction per tree:
       1. draw a subsample of size s = ceil(n**beta) WITHOUT replacement (P1);
       2. split it in half: structure half fits the tree (splits), estimation
-         half populates the leaves (honesty, P2);
+         half populates the leaves (sample splitting, P2);
       3. leaf-size bracket via min_samples_leaf=kappa on the structure half
          (alpha-regularity, P3, enforced on structure points; estimation-half
          occupancy is what the theory then lower-bounds);
@@ -167,7 +167,7 @@ class TheoryForest:
         return np.column_stack([t.apply(X) for t in self.trees_])
 
     def output_weights(self, X: np.ndarray) -> np.ndarray:
-        """Honest DRF-style weights: leaves populated by ESTIMATION halves
+        """Double-sample DRF-style weights: leaves populated by ESTIMATION halves
         only (never the structure points that placed the splits)."""
         X = np.asarray(X, dtype=float)
         n_train = self._X_train.shape[0]

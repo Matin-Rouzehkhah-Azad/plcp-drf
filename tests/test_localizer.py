@@ -2,7 +2,7 @@
 
 Pass criteria:
   1. localizer weights are nonnegative and rows sum to 1 (both modes);
-  2. output weights are row-stochastic and honest mode never weights
+  2. output weights are row-stochastic and the double-sample forest never weights
      structure points;
   3. ESS grows with n (medians strictly increasing over n grid, both modes);
   4. mass radius shrinks with n (medians nonincreasing).
@@ -47,7 +47,7 @@ def check_mode(make_forest, name, n_grid=(500, 2000, 8000), seed=0):
         if name == "theory":
             est_union = set(np.concatenate(f.est_idx_).tolist())
             weighted = set(np.flatnonzero(OW.sum(axis=0) > 0).tolist())
-            assert weighted <= est_union, "theory: structure points got weight (honesty broken)"
+            assert weighted <= est_union, "theory: structure points got weight (sample splitting broken)"
 
         ess_med.append(float(np.median(ess(W))))
         rad_med.append(float(np.median(mass_radius(W, Xcal, Xte, q=0.9))))
