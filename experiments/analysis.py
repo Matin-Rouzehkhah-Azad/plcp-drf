@@ -60,17 +60,18 @@ def mac(*parts) -> str:
     s = "".join(_DIGITS.get(c, c) for c in s if c.isalnum())
     return "\\" + s[0].upper() + s[1:]
 
-# display order and labels; the theory-forest row is the two-mode design
+# display order and labels, shared by the tables and the figures
 METHODS = [
-    ("plcp-energy-recalibrated",        "PLCP energy (recal.)"),
-    ("plcp-energy-recalibrated-theory", "PLCP energy (recal., theory forest)"),
-    ("plcp-energy-naive",               "PLCP energy (naive)"),
-    ("plcp-energy-adaptive",            "PLCP energy (adaptive)"),
-    ("plcp-ball-recalibrated",          "PLCP ball (recal.)"),
-    ("global-split-energy",             "Global split (energy)"),
-    ("qrf-rectangle",                   "QRF rectangle"),
-    ("oob-interval",                    "OOB interval"),
+    ("plcp-energy-recalibrated",        "Localized energy, recalibrated"),
+    ("plcp-energy-recalibrated-theory", "Localized energy, honest forest"),
+    ("plcp-energy-naive",               "Localized energy, not recalibrated"),
+    ("plcp-energy-adaptive",            "Localized energy, tuned"),
+    ("plcp-ball-recalibrated",          "Localized ball, recalibrated"),
+    ("global-split-energy",             "Global energy"),
+    ("qrf-rectangle",                   "Quantile-forest rectangles"),
+    ("oob-interval",                    "Out-of-bag intervals"),
 ]
+LABEL = dict(METHODS)
 # methods carrying the finite-sample marginal guarantee of Proposition 1
 # (split conformal for global-split; the adaptive variant selects lambda on
 # a tuning fold and calibrates on the complement, so validity is retained)
@@ -79,6 +80,13 @@ GUARANTEED = ["plcp-energy-recalibrated", "plcp-energy-recalibrated-theory",
               "global-split-energy"]
 GENS = ["G1", "G2", "G3", "G4"]
 DATASETS = ["enb", "jura", "atp1d", "atp7d", "rf1", "scm20d"]
+# names used in the paper, split over two lines for narrow columns
+GEN_NAME = {"G1": ("Varying", "noise"), "G2": ("Two", "modes"),
+            "G3": ("Varying", "correlation"), "G4": ("Abrupt", "change")}
+DATASET_NAME = {"enb": ("Building", "energy"), "jura": ("Jura", "soil"),
+                "atp1d": ("Airfare", "(1 day)"),
+                "atp7d": ("Airfare", "(7 days)"),
+                "rf1": ("River", "flow"), "scm20d": ("Supply", "chain")}
 
 # comparison families for Holm correction: name -> (method_a, method_b)
 # tested on worst-decile conditional coverage across the four generators
@@ -251,10 +259,11 @@ def emit_table1(cells, out_dir):
     lines = [
         r"\begin{tabular}{l cc cc cc cc}",
         r"\toprule",
-        r"& \multicolumn{2}{c}{G1 (heterosced.)} & "
-        r"\multicolumn{2}{c}{G2 (multimodal)}",
-        r"& \multicolumn{2}{c}{G3 (dependence)} & \multicolumn{2}{c}{G4 (jump)} \\",
-        r"Method & cov & vol & cov & vol & cov & vol & cov & vol \\",
+        "& " + " & ".join(r"\multicolumn{2}{c}{" + " ".join(GEN_NAME[g]) + "}"
+                          for g in GENS) + r" \\",
+        r"\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}"
+        r"\cmidrule(lr){8-9}",
+        "Method" + " & coverage & volume" * len(GENS) + r" \\",
         r"\midrule",
     ]
     for m, label in METHODS:
@@ -316,10 +325,14 @@ def emit_table2(real, out_dir):
     lines = [
         r"\begin{tabular}{l cc cc c c c c}",
         r"\toprule",
-        r"& \multicolumn{2}{c}{enb ($d{=}2$)} & \multicolumn{2}{c}{jura ($d{=}3$)}",
-        r"& atp1d ($d{=}6$) & atp7d ($d{=}6$) & rf1 ($d{=}8$) & scm20d ($d{=}16$) \\",
-        r"Method & mrg/wsc & vol & mrg/wsc & vol & mrg/wsc & mrg/wsc & mrg/wsc "
-        r"& mrg/wsc \\",
+        "& " + " & ".join(
+            (r"\multicolumn{2}{c}{" if ds in ("enb", "jura") else "{") +
+            r"\shortstack{" + r"\\".join(DATASET_NAME[ds]) +
+            rf"\\($d{{=}}{meta[ds]['d']}$)" + "}}"
+            for ds in DATASETS) + r" \\",
+        r"\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-6}"
+        r"\cmidrule(lr){7-7}\cmidrule(lr){8-8}\cmidrule(lr){9-9}",
+        "Method" + " & coverage & volume" * 2 + " & coverage" * 4 + r" \\",
         r"\midrule",
     ]
     for m, label in METHODS:
@@ -375,7 +388,9 @@ def emit_table3(cells, real, out_dir):
         r"& \multicolumn{4}{c}{synthetic} "
         r"& \multicolumn{6}{c}{real data} \\",
         r"\cmidrule(lr){2-5}\cmidrule(lr){6-11}",
-        "Method & " + " & ".join(cols) + r" \\",
+        "Method & " + " & ".join(
+            r"\shortstack{" + r"\\".join((GEN_NAME | DATASET_NAME)[c]) + "}"
+            for c in cols) + r" \\",
         r"\midrule",
     ]
     for m, label in METHODS:

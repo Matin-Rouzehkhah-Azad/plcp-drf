@@ -1,10 +1,13 @@
 """Figure 1 of the paper, built from result JSONs only.
 
 Panels:
-  (a) G1  worst-decile conditional coverage against median volume ratio
-  (b) G2  the same view under multimodality
-  (c) G4  per-seed median volume ratios, global split against recalibrated
-  (d)     median effective calibration sample size against n, both forest modes
+  (a) varying noise: worst-decile conditional coverage against median volume
+      ratio
+  (b) two modes: the same view
+  (c) abrupt change: per-seed median volume ratios, global calibration against
+      the recalibrated localized set
+  (d) varying noise: median effective calibration sample size against n, both
+      forests
 
 Every number is read from results/synthetic and results/ess_scaling.
 Nothing is hard coded.  Volume ratios are per-run medians with unbounded sets
@@ -34,20 +37,19 @@ import numpy as np
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 
-from experiments.analysis import load, load_ess, series
+from experiments.analysis import LABEL, load, load_ess, series
 
-# Wong colorblind-safe palette; the two energy PLCP variants share a hue and
-# are separated by marker shape.
+# Wong colorblind-safe palette; the recalibrated energy set on the two forests
+# shares a hue and is separated by marker shape.
 STYLE = {
-    "plcp-energy-recalibrated": ("#0072B2", "o", "PLCP energy (recal.)"),
-    "plcp-energy-recalibrated-theory": ("#0072B2", "^",
-                                        "PLCP energy (recal., theory forest)"),
-    "plcp-energy-naive": ("#56B4E9", "o", "PLCP energy (naive)"),
-    "plcp-energy-adaptive": ("#009E73", "D", "PLCP energy (adaptive)"),
-    "plcp-ball-recalibrated": ("#CC79A7", "s", "PLCP ball (recal.)"),
-    "global-split-energy": ("#D55E00", "s", "Global split (energy)"),
-    "qrf-rectangle": ("#E69F00", "v", "QRF rectangle"),
-    "oob-interval": ("#000000", "P", "OOB interval"),
+    "plcp-energy-recalibrated": ("#0072B2", "o"),
+    "plcp-energy-recalibrated-theory": ("#0072B2", "^"),
+    "plcp-energy-naive": ("#56B4E9", "o"),
+    "plcp-energy-adaptive": ("#009E73", "D"),
+    "plcp-ball-recalibrated": ("#CC79A7", "s"),
+    "global-split-energy": ("#D55E00", "s"),
+    "qrf-rectangle": ("#E69F00", "v"),
+    "oob-interval": ("#000000", "P"),
 }
 ORDER = list(STYLE)
 
@@ -58,13 +60,13 @@ def panel_scatter(ax, runs, title):
         vol = series(runs, m, "vol_ratio_median")
         if len(cov) == 0 or len(vol) == 0:
             continue
-        color, marker, label = STYLE[m]
+        color, marker = STYLE[m]
         ax.scatter(vol.mean(), cov.mean(), color=color, marker=marker, s=34,
-                   zorder=3, edgecolor="white", linewidth=.5, label=label)
+                   zorder=3, edgecolor="white", linewidth=.5, label=LABEL[m])
     ax.axhline(0.9, color="gray", lw=.8, ls=":")
     ax.axvline(1.0, color="gray", lw=.8, ls=":")
-    ax.set_xlabel("median volume / oracle")
-    ax.set_ylabel("worst-decile cond. coverage")
+    ax.set_xlabel("median volume / oracle volume")
+    ax.set_ylabel("worst-decile coverage")
     ax.set_title(title)
 
 
@@ -72,23 +74,23 @@ def panel_g4(ax, runs):
     pairs = [("global-split-energy", 0), ("plcp-energy-recalibrated", 1)]
     for m, x0 in pairs:
         v = series(runs, m, "vol_ratio_median")
-        color, marker, label = STYLE[m]
+        color, marker = STYLE[m]
         jitter = np.linspace(-.09, .09, len(v))
         ax.scatter(x0 + jitter, v, color=color, marker=marker, s=26,
-                   edgecolor="white", linewidth=.4, label=label)
+                   edgecolor="white", linewidth=.4)
     ax.axhline(1.0, color="gray", lw=.8, ls=":")
     ax.set_yscale("log")
     ax.set_xlim(-.5, 1.5)
     ax.set_xticks([0, 1])
-    ax.set_xticklabels(["Global split", "PLCP (recal.)"])
-    ax.set_ylabel("per-seed median volume / oracle")
-    ax.set_title("(c) G4, sharp transition: per-seed volume")
+    ax.set_xticklabels(["Global energy", "Localized energy,\nrecalibrated"])
+    ax.set_ylabel("median volume / oracle volume")
+    ax.set_title("(c) abrupt change: volume in each run")
 
 
 def panel_ess(ax, ess_cells):
     ns = sorted(ess_cells)
-    modes = [("theory", "#0072B2", "o-", "theory forest"),
-             ("practice", "#D55E00", "s--", "practice forest")]
+    modes = [("theory", "#0072B2", "o-", "honest forest"),
+             ("practice", "#D55E00", "s--", "default forest")]
     for mode, color, fmt, label in modes:
         mean, lo, hi = [], [], []
         for n in ns:
@@ -106,9 +108,9 @@ def panel_ess(ax, ess_cells):
     ax.set_yticks([25, 50, 100, 200, 400])
     ax.set_yticklabels(["25", "50", "100", "200", "400"])
     ax.minorticks_off()
-    ax.set_xlabel("n")
+    ax.set_xlabel("training sample size")
     ax.set_ylabel("median effective sample size")
-    ax.set_title("(d) G1, localizer concentration")
+    ax.set_title("(d) varying noise: effective sample size")
     ax.legend(loc="center right", handlelength=1.6)
 
 
@@ -126,8 +128,8 @@ if __name__ == "__main__":
         by_gen.setdefault(gen, []).extend(runs)
 
     fig, axs = plt.subplots(2, 2, figsize=(6.5, 5.9))
-    panel_scatter(axs[0, 0], by_gen["G1"], "(a) G1, heteroscedastic")
-    panel_scatter(axs[0, 1], by_gen["G2"], "(b) G2, multimodal")
+    panel_scatter(axs[0, 0], by_gen["G1"], "(a) varying noise")
+    panel_scatter(axs[0, 1], by_gen["G2"], "(b) two modes")
     panel_g4(axs[1, 0], by_gen["G4"])
     panel_ess(axs[1, 1], ess_cells)
 

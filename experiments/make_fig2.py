@@ -32,13 +32,14 @@ import numpy as np
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 
-from experiments.analysis import DATASETS, load_real, series
+from experiments.analysis import (DATASET_NAME, DATASETS, LABEL, load_real,
+                                  series)
 
 SHOWN = [
-    ("plcp-energy-recalibrated", "#0072B2", "PLCP energy (recal.)"),
-    ("plcp-ball-recalibrated", "#CC79A7", "PLCP ball (recal.)"),
-    ("global-split-energy", "#D55E00", "Global split (energy)"),
-    ("qrf-rectangle", "#E69F00", "QRF rectangle"),
+    ("plcp-energy-recalibrated", "#0072B2"),
+    ("plcp-ball-recalibrated", "#CC79A7"),
+    ("global-split-energy", "#D55E00"),
+    ("qrf-rectangle", "#E69F00"),
 ]
 VOL_SETS = ["enb", "jura"]
 
@@ -46,20 +47,21 @@ VOL_SETS = ["enb", "jura"]
 def panel_wsc(ax, real):
     width = 0.2
     x = np.arange(len(DATASETS))
-    for k, (m, color, label) in enumerate(SHOWN):
+    for k, (m, color) in enumerate(SHOWN):
         mean, err = [], []
         for ds in DATASETS:
             v = series(real[ds], m, "wsc")
             mean.append(v.mean())
             err.append(v.std(ddof=1) / np.sqrt(len(v)) if len(v) > 1 else 0.0)
-        ax.bar(x + (k - 1.5) * width, mean, width, color=color, label=label,
+        ax.bar(x + (k - 1.5) * width, mean, width, color=color, label=LABEL[m],
                yerr=err, ecolor="0.35", capsize=2, error_kw={"lw": .8})
     ax.axhline(0.9, color="gray", lw=.9, ls=":")
     ax.set_xticks(x)
-    ax.set_xticklabels([f"{ds}\n(d={real[ds][0]['d']})" for ds in DATASETS])
+    ax.set_xticklabels(["\n".join(DATASET_NAME[ds]) +
+                        f"\n(d={real[ds][0]['d']})" for ds in DATASETS])
     ax.set_ylim(0.5, 1.0)
     ax.set_ylabel("worst-slab coverage")
-    ax.set_title("(a) worst-slab coverage, mean over seeds")
+    ax.set_title("(a) worst-slab coverage")
 
 
 def panel_vol(ax, real):
@@ -68,23 +70,24 @@ def panel_vol(ax, real):
     scale = {}
     for ds in VOL_SETS:
         scale[ds] = max(series(real[ds], m, "volume_median").mean()
-                        for m, _, _ in SHOWN)
-    for k, (m, color, label) in enumerate(SHOWN):
+                        for m, _ in SHOWN)
+    for k, (m, color) in enumerate(SHOWN):
         vals, abs_vals = [], []
         for ds in VOL_SETS:
             v = series(real[ds], m, "volume_median").mean()
             abs_vals.append(v)
             vals.append(v / scale[ds])
         pos = x + (k - 1.5) * width
-        ax.bar(pos, vals, width, color=color, label=label)
+        ax.bar(pos, vals, width, color=color)
         for xi, rel, av in zip(pos, vals, abs_vals):
             ax.text(xi, rel / 2, f"{av:.2f}" if av < 10 else f"{av:.1f}",
                     ha="center", va="center", fontsize=7, rotation=90,
                     color="white")
     ax.set_xticks(x)
-    ax.set_xticklabels([f"{ds} (d={real[ds][0]['d']})" for ds in VOL_SETS])
+    ax.set_xticklabels(["\n".join(DATASET_NAME[ds]) +
+                        f"\n(d={real[ds][0]['d']})" for ds in VOL_SETS])
     ax.set_ylabel("median volume / largest method")
-    ax.set_title("(b) set volume for d at most 3")
+    ax.set_title("(b) set volume")
 
 
 if __name__ == "__main__":
@@ -104,7 +107,7 @@ if __name__ == "__main__":
     panel_vol(axs[1], real)
     handles, labels = axs[0].get_legend_handles_labels()
     fig.legend(handles, labels, loc="lower center", ncol=4, frameon=False,
-               columnspacing=1.4, handletextpad=.4)
+               columnspacing=1.0, handletextpad=.4, handlelength=1.2)
     fig.tight_layout(rect=(0, .07, 1, 1))
     out = pathlib.Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
